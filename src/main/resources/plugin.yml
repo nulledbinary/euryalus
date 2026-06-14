@@ -1,0 +1,10 @@
+name: Euryalus
+version: '${version}'
+main: gg.euryalus.EuryalusCore
+api-version: '${apiVersion}'
+description: Baremetal plugin core providing the foundation that downstream plugins build on.
+author: Euryalus
+website: https://euryalus.gg
+load: STARTUP
+# This is a library/core plugin: other plugins declare `depend: [Euryalus]` and
+# consume the API exposed through gg.euryalus.Euryalus.
