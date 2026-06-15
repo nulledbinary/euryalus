@@ -1,3 +1,7 @@
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
 plugins {
     `java-library`
 }
@@ -45,14 +49,31 @@ tasks.withType<Javadoc>().configureEach {
 }
 
 tasks.named<ProcessResources>("processResources") {
+    // The build timestamp is captured at configuration time (UTC, ISO-8601 to the second) and
+    // expanded into build-info.properties — never hardcoded in source. /version reads it at runtime
+    // to show the dev-build tag. Because the value changes every build, this task is not cached on
+    // the timestamp; that is intentional and cheap (it only re-copies resources).
+    val buildTimestamp = DateTimeFormatter.ISO_INSTANT
+        .format(Instant.now().truncatedTo(ChronoUnit.SECONDS))
+
     val props = mapOf(
         "version" to version,
         "apiVersion" to paperApiVersion.substringBefore("-").substringBeforeLast("."),
         "mysqlConnectorVersion" to mysqlConnectorVersion,
     )
+    // plugin.yml must NOT see buildTimestamp (Paper validates its schema); the build-info resource
+    // gets version + timestamp. Keep the two expansions on disjoint property sets.
+    val buildInfoProps = mapOf(
+        "version" to version,
+        "buildTimestamp" to buildTimestamp,
+    )
     inputs.properties(props)
+    inputs.property("buildTimestamp", buildTimestamp)
     filesMatching("plugin.yml") {
         expand(props)
+    }
+    filesMatching("build-info.properties") {
+        expand(buildInfoProps)
     }
 }
 

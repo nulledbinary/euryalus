@@ -19,3 +19,30 @@ permissions:
   euryalus.plugins.viewall:
     description: See the true, unfiltered output of /plugins and /version <plugin> (bypasses visibility filtering).
     default: op
+  # F1 — the Euryalus build card (/version, /euver). A child of euryalus.command so the F2 rank
+  # ladder's `euryalus.command` grant (trainee upward) cascades it to staff automatically.
+  euryalus.command:
+    description: Use the /euryalus core diagnostic command.
+    default: op
+    children:
+      euryalus.command.version: true
+  euryalus.command.version:
+    description: Show the Euryalus build information (/version).
+    default: op
+  # F7 — staff flight QoL. Base nodes are seeded from `trainee` upward by the F2 ladder. The
+  # `.others` nodes (targeting another player) are deliberately INDEPENDENT and op-only — they are
+  # NOT declared as children of the base node, because a Bukkit child grant cascades downward: making
+  # euryalus.fly.others a child of euryalus.fly would hand every trainee the power to fly other
+  # players. The handler enforces `.others` as the strict superset in code instead.
+  euryalus.fly:
+    description: Toggle your own flight (/fly).
+    default: op
+  euryalus.fly.others:
+    description: Toggle another player's flight (/fly <player>). Op-only; not granted by euryalus.fly.
+    default: op
+  euryalus.speed:
+    description: Set your own flight speed (/speed <1-10>).
+    default: op
+  euryalus.speed.others:
+    description: Set another player's flight speed (/speed <1-10> <player>). Op-only; not granted by euryalus.speed.
+    default: op
