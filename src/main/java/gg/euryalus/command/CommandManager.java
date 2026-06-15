@@ -77,6 +77,17 @@ public final class CommandManager {
             node.then(buildNode(child));
         }
 
+        // Auto-provide a `help` literal on any node that has subcommands, so every command in
+        // the suite is self-documenting (`/cmd help`) without per-plugin wiring. Skip it if the
+        // plugin already defined its own `help` subcommand, so we never shadow custom behaviour.
+        if (!spec.children().isEmpty() && !hasChild(spec, "help")) {
+            node.then(Commands.literal("help")
+                    .executes(ctx -> {
+                        renderHelp(spec, ctx.getSource().getSender());
+                        return Command.SINGLE_SUCCESS;
+                    }));
+        }
+
         // A greedy string captures any free-form arguments not matched by a subcommand.
         if (spec.handler() != null) {
             RequiredArgumentBuilder<CommandSourceStack, String> args =
@@ -91,13 +102,22 @@ public final class CommandManager {
         return node;
     }
 
+    private static boolean hasChild(CommandSpec spec, String name) {
+        for (CommandSpec child : spec.children()) {
+            if (child.name().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int run(CommandSpec spec, CommandSender sender, String[] args) {
         if (spec.permission() != null && !sender.hasPermission(spec.permission())) {
             sender.sendMessage(Text.mini("<red>You don't have permission to use this command."));
             return Command.SINGLE_SUCCESS;
         }
         if (spec.handler() == null) {
-            sendUsage(spec, sender);
+            renderHelp(spec, sender);
             return Command.SINGLE_SUCCESS;
         }
         try {
@@ -111,16 +131,62 @@ public final class CommandManager {
         return Command.SINGLE_SUCCESS;
     }
 
-    private void sendUsage(CommandSpec spec, CommandSender sender) {
+    /**
+     * Renders a self-documenting help/usage listing for a command: a header with the command's
+     * own description, then each subcommand (recursively) with its description. Subcommands the
+     * sender lacks permission for are hidden, so the listing matches what they can actually run
+     * and never advertises staff-only actions to regular players.
+     */
+    private void renderHelp(CommandSpec spec, CommandSender sender) {
+        String header = spec.description() == null
+                ? "<gray>Help for <white>/" + spec.name() + "<gray>:"
+                : "<gray>Help for <white>/" + spec.name()
+                        + "<gray> <dark_gray>—<gray> " + escape(spec.description()) + ":";
+        sender.sendMessage(Text.mini(header));
+
         if (spec.children().isEmpty()) {
-            sender.sendMessage(Text.mini("<red>Invalid usage."));
+            // A leaf node with no subcommands: the description (already shown) is the usage. If
+            // there isn't even a description, fall back to a generic note.
+            if (spec.description() == null) {
+                sender.sendMessage(Text.mini("<dark_gray>› <gray>Usage: <yellow>/" + spec.name()));
+            }
             return;
         }
-        sender.sendMessage(Text.mini("<gray>Subcommands of <white>/" + spec.name() + "<gray>:"));
-        for (CommandSpec child : spec.children()) {
-            String desc = child.description() == null ? "" : "<dark_gray> - <gray>" + child.description();
-            sender.sendMessage(Text.mini("<yellow>/" + spec.name() + " " + child.name() + desc));
+        renderChildren(spec, "/" + spec.name(), sender);
+    }
+
+    private void renderChildren(CommandSpec parent, String path, CommandSender sender) {
+        for (CommandSpec child : parent.children()) {
+            // Mirror the Brigadier `requires` gate: hide subcommands the sender can't use.
+            if (child.permission() != null && !sender.hasPermission(child.permission())) {
+                continue;
+            }
+            String desc = child.description() == null
+                    ? ""
+                    : "<dark_gray> - <gray>" + escape(child.description());
+            sender.sendMessage(Text.mini("<yellow>" + path + " " + child.name() + desc));
+            // One level of nesting is shown indented; deeper trees stay terse to avoid spam.
+            for (CommandSpec grandchild : child.children()) {
+                if (grandchild.permission() != null && !sender.hasPermission(grandchild.permission())) {
+                    continue;
+                }
+                String gdesc = grandchild.description() == null
+                        ? ""
+                        : "<dark_gray> - <gray>" + escape(grandchild.description());
+                sender.sendMessage(Text.mini("  <dark_gray>› <yellow>" + path + " "
+                        + child.name() + " " + grandchild.name() + gdesc));
+            }
         }
+    }
+
+    /**
+     * Neutralises MiniMessage tags in author-supplied description text so a literal {@code <}
+     * (e.g. in usage hints like {@code addxp <skill>}) renders as text instead of being parsed
+     * as markup. Descriptions are developer-authored, not player input, but escaping keeps the
+     * generated help robust regardless of what punctuation a description contains.
+     */
+    private static String escape(String raw) {
+        return raw.replace("<", "\\<");
     }
 
     private CompletableFuture<Suggestions> suggest(CommandSpec spec, CommandSender sender, SuggestionsBuilder builder) {

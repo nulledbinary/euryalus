@@ -6,6 +6,7 @@ group = project.property("group") as String
 version = project.property("version") as String
 
 val paperApiVersion = project.property("paperApiVersion") as String
+val mysqlConnectorVersion = project.property("mysqlConnectorVersion") as String
 
 repositories {
     mavenCentral()
@@ -47,6 +48,7 @@ tasks.named<ProcessResources>("processResources") {
     val props = mapOf(
         "version" to version,
         "apiVersion" to paperApiVersion.substringBefore("-").substringBeforeLast("."),
+        "mysqlConnectorVersion" to mysqlConnectorVersion,
     )
     inputs.properties(props)
     filesMatching("plugin.yml") {

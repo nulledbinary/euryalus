@@ -2,9 +2,20 @@ name: Euryalus
 version: '${version}'
 main: gg.euryalus.EuryalusCore
 api-version: '${apiVersion}'
+# Regionised-threading aware: all scheduling goes through gg.euryalus.scheduler, which targets
+# Paper's region/entity/async schedulers and runs unchanged on both Paper and Folia.
+folia-supported: true
 description: Baremetal plugin core providing the foundation that downstream plugins build on.
-author: Euryalus
-website: https://euryalus.gg
+author: nulledbinary
+website: https://athenyx.net
 load: STARTUP
 # This is a library/core plugin: other plugins declare `depend: [Euryalus]` and
 # consume the API exposed through gg.euryalus.Euryalus.
+# Paper downloads and class-loads these at runtime. The JDBC driver backs the core's
+# ConnectionPool, so dependent plugins get MySQL/MariaDB through the core alone.
+libraries:
+  - com.mysql:mysql-connector-j:${mysqlConnectorVersion}
+permissions:
+  euryalus.plugins.viewall:
+    description: See the true, unfiltered output of /plugins and /version <plugin> (bypasses visibility filtering).
+    default: op

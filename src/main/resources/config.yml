@@ -1,0 +1,28 @@
+# ============================================================================
+#  Euryalus core configuration
+# ============================================================================
+
+# Plugin visibility — keep the Euryalus stack out of /plugins, /pl and the
+# /version <plugin> reveal, so probing players can't fingerprint the server or
+# learn which plugins (and therefore which exploits) might apply.
+plugin-visibility:
+  # Master switch. false = vanilla /plugins behaviour (everything visible).
+  enabled: true
+
+  # Senders holding this permission always see the true, unfiltered output.
+  # Ops and the console have it by default — staff need to manage what players
+  # can't see. Granted to op via plugin.yml's permissions block.
+  bypass-permission: euryalus.plugins.viewall
+
+  # Hide any plugin whose name exactly matches one of these (case-insensitive).
+  hidden:
+    - Euryalus
+    - EuryalusCombat
+    - EuryalusMcMMO
+    - EuryalusPex
+
+  # Also hide any plugin whose name starts with one of these prefixes
+  # (case-insensitive). The "Euryalus" prefix auto-covers the whole stack,
+  # including plugins added later, so the list above is mostly documentation.
+  hidden-prefixes:
+    - Euryalus
